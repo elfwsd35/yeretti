@@ -1,0 +1,14 @@
+{
+  "site": {
+    "name": "Yeretti",
+    "tagline": "Burada bir şey oldu",
+    "description": "Dünyanın dört bir yanından, yaşandığı yere bırakılmış tek cümlelik anonim anılar."
+  },
+  "language": {
+    "label": "Dil seçimi"
+  },
+  "hero": {
+    "title": "Her ışık, birinin orada yaşadığı bir an.",
+    "body": "Dünyayı çevir, bir ışığa yaklaş, oku. İstersen sen de bir tane bırak."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "yeretti",
+  "private": true,
+  "version": "0.1.0",
+  "description": "An anonymous memory map on a 3D globe. Something happened here.",
+  "workspaces": [
+    "client"
+  ],
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace client",
+    "build": "npm run build --workspace client",
+    "typecheck": "npm run typecheck --workspace client",
+    "lint": "eslint ."
+  },
+  "type": "module",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "typescript-eslint": "^8.79.0"
+  }
+}

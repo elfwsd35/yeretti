@@ -1,0 +1,19 @@
+/* Values come from the visual reference. Night is the default, day arrives in step 4. */
+:root {
+  color-scheme: dark;
+  --space: #04060b;
+  --ink: #eef3f8;
+  --scrim: rgba(3, 5, 10, 0.92);
+  --memory: rgb(150, 226, 255);
+
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-ui: 'Instrument Sans', system-ui, sans-serif;
+
+  --edge: 36px;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --edge: 20px;
+  }
+}

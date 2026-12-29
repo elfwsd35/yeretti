@@ -1,0 +1,14 @@
+{
+  "site": {
+    "name": "Yeretti",
+    "tagline": "Something happened here",
+    "description": "Anonymous one-sentence memories from around the world, left where they happened."
+  },
+  "language": {
+    "label": "Language"
+  },
+  "hero": {
+    "title": "Every light is a moment someone lived there.",
+    "body": "Turn the globe, move closer to a light, read it. Leave one of your own."
+  }
+}
