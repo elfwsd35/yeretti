@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Credits } from '../components/Credits';
 import { createGlobe, type Globe } from './createGlobe';
 import type { GlobeCamera } from './GlobeCamera';
 import { smootherStep } from './math';
 
 type Status = 'loading' | 'ready' | 'error';
+type SceneName = 'globe' | 'map';
 
 /** The title fades while the camera leaves the opening view, as in the reference. */
 function fadeTitle(view: GlobeCamera): void {
@@ -19,6 +21,9 @@ export default function GlobeView() {
   const container = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>('loading');
   const [attempt, setAttempt] = useState(0);
+  const [scene, setScene] = useState<SceneName>('globe');
+  const [streetsFailed, setStreetsFailed] = useState(false);
+  const globeRef = useRef<Globe>(undefined);
 
   useEffect(() => {
     const parent = container.current;
@@ -27,19 +32,32 @@ export default function GlobeView() {
     // A canvas can only be used by one renderer, so every attempt gets a new one.
     const canvas = document.createElement('canvas');
     canvas.className = 'globe-canvas';
-    parent.append(canvas);
+    const mapContainer = document.createElement('div');
+    mapContainer.className = 'street-map';
+    parent.append(mapContainer, canvas);
 
     const abort = new AbortController();
     let globe: Globe | undefined;
 
-    createGlobe(canvas, { signal: abort.signal, onViewChange: fadeTitle })
+    createGlobe({
+      canvas,
+      mapContainer,
+      signal: abort.signal,
+      onViewChange: (view, current) => {
+        fadeTitle(view);
+        setScene(current); // React ignores this when nothing changed.
+      },
+      onStreetsError: () => setStreetsFailed(true),
+    })
       .then((created) => {
         if (abort.signal.aborted) {
           created.dispose();
           return;
         }
         globe = created;
+        globeRef.current = created;
         setStatus('ready');
+        void created.loadStreets();
         if (import.meta.env.DEV) Object.assign(window, { globe });
       })
       .catch((error: unknown) => {
@@ -51,7 +69,8 @@ export default function GlobeView() {
     return () => {
       abort.abort();
       globe?.dispose();
-      canvas.remove();
+      globeRef.current = undefined;
+      parent.replaceChildren();
     };
   }, [attempt]);
 
@@ -86,6 +105,21 @@ export default function GlobeView() {
           </button>
         </div>
       )}
+      {status === 'ready' && streetsFailed && (
+        <div className="streets-notice" role="alert">
+          <p>{t('streets.error')}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setStreetsFailed(false);
+              void globeRef.current?.loadStreets();
+            }}
+          >
+            {t('globe.retry')}
+          </button>
+        </div>
+      )}
+      <Credits scene={scene} />
     </div>
   );
 }

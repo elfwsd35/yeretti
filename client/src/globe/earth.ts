@@ -4,10 +4,14 @@ import { Mesh, ShaderMaterial, SphereGeometry, type Texture } from 'three';
  * Night side of the planet: almost black land and sea with a faint blue rim.
  * The coast texture stores the distance to the shore, so the edge is computed
  * per screen pixel and stays sharp when the camera is close.
+ * `opacity` lets the street map below show through.
  */
-export function createEarth(coast: Texture): Mesh {
+export function createEarth(coast: Texture, opacity: { value: number }): Mesh {
   const material = new ShaderMaterial({
-    uniforms: { coast: { value: coast } },
+    uniforms: { coast: { value: coast }, opacity },
+    transparent: true,
+    depthWrite: true, // Still hides the lights on the far side while fading out.
+    premultipliedAlpha: true,
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       varying vec3 vNormal;
@@ -23,6 +27,7 @@ export function createEarth(coast: Texture): Mesh {
     `,
     fragmentShader: /* glsl */ `
       uniform sampler2D coast;
+      uniform float opacity;
       varying vec2 vUv;
       varying vec3 vNormal;
       varying vec3 vPosition;
@@ -37,7 +42,7 @@ export function createEarth(coast: Texture): Mesh {
         vec3 color = mix(SEA, LAND, smoothstep(-edge, edge, shore));
 
         float rim = 1.0 - max(0.0, dot(normalize(vNormal), normalize(-vPosition)));
-        gl_FragColor = vec4(color + RIM * pow(rim, 3.0), 1.0);
+        gl_FragColor = vec4(color + RIM * pow(rim, 3.0), 1.0) * opacity;
       }
     `,
   });

@@ -1,11 +1,14 @@
-import { FARTHEST, NEAREST, type GlobeCamera } from './GlobeCamera';
-import { clamp, wrapLongitude, type GeoPoint } from './math';
+import { Flight } from './Flight';
+import { FARTHEST, type GlobeCamera } from './GlobeCamera';
+import { clamp, degToRad, wrapLongitude, type GeoPoint } from './math';
 
 const IDLE_SPIN = 2; // Degrees per second, until the visitor touches the globe.
 const INERTIA = 4.5; // Higher stops sooner.
 const ZOOM_SPEED = 7; // Higher reaches the target sooner.
 const KEY_STEP = 90; // Pixels one arrow key press is worth.
 const KEY_ZOOM = 1.35;
+const STREET_ZOOM = 15; // Where a double click lands.
+const CLOSE = 0.5; // Below this distance the ground sticks exactly to the pointer.
 const MAX_CORRECTION = 4; // Degrees per frame, keeps zooming near the horizon calm.
 
 interface Pointer {
@@ -22,6 +25,7 @@ export class GlobeControls {
   private pinchGap = 0;
   private lastMove = 0;
   private spinning: boolean;
+  private flight: Flight | null = null;
   /** While zooming in, this place stays under the cursor. */
   private anchor: { screen: Pointer; geo: GeoPoint } | null = null;
 
@@ -40,6 +44,7 @@ export class GlobeControls {
     element.addEventListener('pointerup', this.onPointerEnd, { signal });
     element.addEventListener('pointercancel', this.onPointerEnd, { signal });
     element.addEventListener('wheel', this.onWheel, { signal, passive: false });
+    element.addEventListener('dblclick', this.onDoubleClick, { signal });
     element.addEventListener('keydown', this.onKeyDown, { signal });
   }
 
@@ -47,19 +52,52 @@ export class GlobeControls {
     this.listeners.abort();
   }
 
-  /** Jumps straight to a place, dropping any movement in progress. */
-  moveTo({ lon, lat }: GeoPoint, distance: number): void {
+  /** Where the current flight is heading, if there is one. */
+  get destination(): GeoPoint | null {
+    return this.flight?.target ?? null;
+  }
+
+  /** Flies to a place in one smooth descent. Any input from the visitor cancels it. */
+  flyTo(place: GeoPoint, distance: number): void {
+    if (this.reducedMotion) {
+      this.moveTo(place, distance);
+      return;
+    }
+    this.stop();
+    this.flight = new Flight(this.view, place, distance);
+    this.requestFrame();
+  }
+
+  private stop(): void {
     this.spinning = false;
     this.velocity = { lon: 0, lat: 0 };
     this.anchor = null;
-    this.targetDistance = clamp(distance, NEAREST, FARTHEST);
+    this.flight = null;
+    this.targetDistance = this.view.distance;
+  }
+
+  /** Jumps straight to a place, dropping any movement in progress. */
+  moveTo({ lon, lat }: GeoPoint, distance: number): void {
+    this.stop();
+    this.targetDistance = clamp(distance, this.view.closest, FARTHEST);
     Object.assign(this.view, { lon, lat, distance: this.targetDistance });
     this.requestFrame();
   }
 
-  /** Advances the movement. Returns true while something is still moving. */
-  update(seconds: number): boolean {
+  /**
+   * Advances the movement. Returns true while something is still moving.
+   * `holdFlight` pauses a flight in the air, used while the street map is loading.
+   */
+  update(seconds: number, holdFlight: boolean): boolean {
     const { view, velocity } = this;
+    if (this.flight) {
+      const flying = this.flight.update(view, holdFlight ? 0 : seconds);
+      view.lon = wrapLongitude(view.lon);
+      view.update();
+      this.targetDistance = view.distance;
+      if (!flying) this.flight = null;
+      return true;
+    }
     if (this.spinning) view.lon += IDLE_SPIN * seconds;
 
     if (this.pointers.size === 0) {
@@ -80,7 +118,9 @@ export class GlobeControls {
   }
 
   private updateZoom(seconds: number): boolean {
-    const { view, targetDistance } = this;
+    const { view } = this;
+    // While the streets are loading we stop above them and continue by ourselves later.
+    const targetDistance = Math.max(this.targetDistance, view.nearest);
     const remaining = Math.log(targetDistance / view.distance);
     if (Math.abs(remaining) < 0.001) {
       view.distance = targetDistance;
@@ -106,9 +146,9 @@ export class GlobeControls {
   }
 
   private zoomBy(factor: number, screen: Pointer | null): void {
-    this.spinning = false;
-    this.velocity = { lon: 0, lat: 0 };
-    this.targetDistance = clamp(this.targetDistance * factor, NEAREST, FARTHEST);
+    const target = this.flight ? this.view.distance : this.targetDistance;
+    this.stop();
+    this.targetDistance = clamp(target * factor, this.view.closest, FARTHEST);
 
     const zoomingIn = this.targetDistance < this.view.distance;
     const geo = screen && zoomingIn ? this.view.screenToGeo(screen.x, screen.y) : null;
@@ -116,14 +156,29 @@ export class GlobeControls {
     this.requestFrame();
   }
 
-  private rotateByPixels(dx: number, dy: number): GeoPoint {
+  /** Moves the ground with the pointer. Returns the change in degrees. */
+  private drag(from: Pointer, to: Pointer): GeoPoint {
     const { view } = this;
-    const perPixel = view.degreesPerPixel;
-    // Meridians get closer near the poles, so the same drag has to turn the globe further.
-    const lon = (-dx * perPixel) / Math.max(0.3, Math.cos((view.lat * Math.PI) / 180));
-    const lat = dy * perPixel;
-    view.lon += lon;
-    view.lat += lat;
+    const start = view.distance < CLOSE && view.screenToGeo(from.x, from.y);
+    const end = view.distance < CLOSE && view.screenToGeo(to.x, to.y);
+    if (!start || !end) return this.rotateByPixels(to.x - from.x, to.y - from.y);
+    return this.rotate(wrapLongitude(start.lon - end.lon), start.lat - end.lat);
+  }
+
+  private rotateByPixels(dx: number, dy: number): GeoPoint {
+    const perPixel = this.view.degreesPerPixel;
+    return this.rotate((-dx * perPixel) / this.meridianSpacing, dy * perPixel);
+  }
+
+  /** Meridians get closer near the poles, so the same drag has to turn the globe further. */
+  private get meridianSpacing(): number {
+    return Math.max(0.1, Math.cos(degToRad(this.view.lat)));
+  }
+
+  private rotate(lon: number, lat: number): GeoPoint {
+    this.view.lon += lon;
+    this.view.lat += lat;
+    this.view.update();
     this.requestFrame();
     return { lon, lat };
   }
@@ -138,10 +193,7 @@ export class GlobeControls {
     this.element.setPointerCapture(event.pointerId);
     this.pointers.set(event.pointerId, this.toLocal(event));
     this.lastMove = event.timeStamp;
-    this.spinning = false;
-    this.velocity = { lon: 0, lat: 0 };
-    this.anchor = null;
-    this.targetDistance = this.view.distance;
+    this.stop();
     this.pinchGap = this.measurePinch().gap;
   };
 
@@ -151,10 +203,10 @@ export class GlobeControls {
 
     const current = this.toLocal(event);
     const share = this.pointers.size; // Two fingers each contribute half of the movement.
-    const moved = this.rotateByPixels(
-      (current.x - previous.x) / share,
-      (current.y - previous.y) / share,
-    );
+    const moved = this.drag(previous, {
+      x: previous.x + (current.x - previous.x) / share,
+      y: previous.y + (current.y - previous.y) / share,
+    });
     this.pointers.set(event.pointerId, current);
 
     if (share === 2) {
@@ -191,8 +243,17 @@ export class GlobeControls {
   private readonly onWheel = (event: WheelEvent) => {
     event.preventDefault();
     const pixels = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * 33 : event.deltaY;
-    const strength = event.ctrlKey ? 0.01 : 0.002; // Trackpad pinches arrive as ctrl + wheel.
+    const strength = event.ctrlKey ? 0.01 : 0.0035; // Trackpad pinches arrive as ctrl + wheel.
     this.zoomBy(Math.exp(clamp(pixels, -150, 150) * strength), this.toLocal(event));
+  };
+
+  private readonly onDoubleClick = (event: MouseEvent) => {
+    const { x, y } = this.toLocal(event);
+    const place = this.view.screenToGeo(x, y);
+    if (!place) return;
+    const street = this.view.zoomToDistance(STREET_ZOOM, place.lat);
+    if (this.view.distance > street * 2) this.flyTo(place, street);
+    else this.zoomBy(0.5, { x, y });
   };
 
   private readonly onKeyDown = (event: KeyboardEvent) => {
@@ -213,17 +274,15 @@ export class GlobeControls {
   };
 
   private turnWithKeys(dx: number, dy: number): void {
-    this.spinning = false;
-    this.anchor = null;
+    this.stop();
     if (this.reducedMotion) {
       this.rotateByPixels(dx, dy);
       return;
     }
     // A push that inertia turns into the same distance, but smoothly.
     const perPixel = this.view.degreesPerPixel;
-    const stretch = Math.max(0.3, Math.cos((this.view.lat * Math.PI) / 180));
     this.velocity = {
-      lon: (-dx * perPixel * INERTIA) / stretch,
+      lon: (-dx * perPixel * INERTIA) / this.meridianSpacing,
       lat: dy * perPixel * INERTIA,
     };
     this.requestFrame();

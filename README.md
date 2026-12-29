@@ -2,7 +2,7 @@
 
 **Something happened here.** An anonymous memory map: every light on the globe is a moment someone lived there.
 
-> Work in progress. The interactive night globe is in place. The street map, memories and moderation are next.
+> Work in progress. The night globe and its handover to real streets are in place. Day mode, memories and moderation are next.
 
 ## Run locally
 
@@ -28,5 +28,6 @@ Then open http://localhost:5173.
 ## Credits
 
 - City light data is derived from [GeoNames](https://www.geonames.org/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Streets are served by [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
 - Coastlines come from [Natural Earth](https://www.naturalearthdata.com/) (public domain)
 - Newsreader and Instrument Sans are licensed under the SIL Open Font License

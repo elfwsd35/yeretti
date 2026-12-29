@@ -19,5 +19,8 @@
   },
   "credits": {
     "cities": "City data:"
+  },
+  "streets": {
+    "error": "The street map could not load. You can keep exploring the globe."
   }
 }

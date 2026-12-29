@@ -12,6 +12,7 @@ const LIGHT_RADIUS = 1.0012;
 export function createCityLights(
   cities: number[],
   pixelScale: { value: number },
+  intensity: { value: number },
   keepEvery = 1,
 ): Points<BufferGeometry, ShaderMaterial> {
   const stride = 3 * keepEvery;
@@ -30,7 +31,8 @@ export function createCityLights(
   geometry.setAttribute('brightness', new BufferAttribute(brightness, 1));
 
   const material = new ShaderMaterial({
-    uniforms: { pixelScale },
+    uniforms: { pixelScale, intensity },
+    premultipliedAlpha: true,
     transparent: true,
     depthWrite: false,
     blending: AdditiveBlending, // Overlapping lights add up, like a real city glow.
@@ -49,14 +51,16 @@ export function createCityLights(
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform float intensity;
       varying float vLight;
 
       const vec3 WARM = vec3(1.0, 0.74, 0.42); // rgb(255, 189, 107)
 
       void main() {
         float r = length(gl_PointCoord - 0.5) * 2.0;
-        float glow = exp(-r * r * 3.0) * vLight * step(r, 1.0);
-        gl_FragColor = vec4(WARM * glow, 1.0);
+        float glow = exp(-r * r * 3.0) * vLight * intensity * step(r, 1.0);
+        // Alpha 0 means "only add light", also on top of the street map behind the canvas.
+        gl_FragColor = vec4(WARM * glow, 0.0);
       }
     `,
   });

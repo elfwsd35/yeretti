@@ -19,5 +19,8 @@
   },
   "credits": {
     "cities": "Şehir verisi:"
+  },
+  "streets": {
+    "error": "Sokak haritası yüklenemedi. Dünyayı gezmeye devam edebilirsin."
   }
 }

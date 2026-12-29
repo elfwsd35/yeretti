@@ -103,6 +103,7 @@ a {
 
 .globe,
 .globe-stage,
+.street-map,
 .globe-canvas {
   position: fixed;
   inset: 0;
@@ -142,12 +143,37 @@ a {
   transform: translate(-50%, -50%);
 }
 
+/* MapLibre's own stylesheet sets a position on its container. */
+.street-map.maplibregl-map {
+  position: fixed;
+}
+
+.streets-notice {
+  position: absolute;
+  bottom: 64px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--edge));
+  padding: 14px 16px 14px 20px;
+  border-radius: 14px;
+  background: var(--panel);
+  transform: translateX(-50%);
+}
+
 .globe-error {
   opacity: 1;
 }
 
 .globe-error button {
   margin-top: 16px;
+}
+
+.globe-error button,
+.streets-notice button {
+  flex: none;
   padding: 10px 18px;
   border: 0;
   border-radius: 99px;
@@ -158,6 +184,8 @@ a {
 }
 
 .credits {
+  display: flex;
+  gap: 0.35em;
   position: fixed;
   right: var(--edge);
   bottom: 24px;

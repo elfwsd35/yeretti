@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useParams } from 'react-router';
 import { getPreferredLanguage, isLanguage } from '../i18n/language';
-import { Credits } from './Credits';
 import { TopBar } from './TopBar';
 
 // Three.js is large. Loading it separately lets the text appear first.
@@ -38,7 +37,6 @@ export function LanguageLayout() {
       </Suspense>
       <TopBar />
       <Outlet />
-      <Credits />
     </>
   );
 }
