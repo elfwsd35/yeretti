@@ -6,9 +6,10 @@ export function TopBar() {
 
   return (
     <header className="top-bar">
-      <p className="site-name">
-        {t('site.name')} <span className="site-tagline">{t('site.tagline')}</span>
-      </p>
+      <div className="brand">
+        <p className="site-name">{t('site.name')}</p>
+        <p className="site-tagline">{t('site.tagline')}</p>
+      </div>
       <LanguageSwitch />
     </header>
   );

@@ -2,7 +2,7 @@
 
 **Something happened here.** An anonymous memory map: every light on the globe is a moment someone lived there.
 
-> Work in progress. This is the first milestone: project setup and the Turkish / English foundation.
+> Work in progress. The interactive night globe is in place. The street map, memories and moderation are next.
 
 ## Run locally
 
@@ -23,8 +23,10 @@ Then open http://localhost:5173.
 | `npm run build` | Type-checks and builds the client |
 | `npm run typecheck` | Type-checks only |
 | `npm run lint` | Runs ESLint |
+| `node scripts/build-land-texture.mjs` | Rebuilds the coastline textures (only needed if the source data changes) |
 
 ## Credits
 
 - City light data is derived from [GeoNames](https://www.geonames.org/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Coastlines come from [Natural Earth](https://www.naturalearthdata.com/) (public domain)
 - Newsreader and Instrument Sans are licensed under the SIL Open Font License

@@ -10,5 +10,14 @@
   "hero": {
     "title": "Every light is a moment someone lived there.",
     "body": "Turn the globe, move closer to a light, read it. Leave one of your own."
+  },
+  "globe": {
+    "label": "Interactive globe. Use the arrow keys to turn it, plus and minus to zoom.",
+    "loading": "Loading the globe",
+    "error": "The globe could not open. Check your connection and try again. If it keeps happening, your browser may not support 3D graphics.",
+    "retry": "Try again"
+  },
+  "credits": {
+    "cities": "City data:"
   }
 }

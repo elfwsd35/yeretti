@@ -10,5 +10,14 @@
   "hero": {
     "title": "Her ışık, birinin orada yaşadığı bir an.",
     "body": "Dünyayı çevir, bir ışığa yaklaş, oku. İstersen sen de bir tane bırak."
+  },
+  "globe": {
+    "label": "Döndürülebilen dünya. Çevirmek için ok tuşlarını, yaklaşıp uzaklaşmak için artı ve eksi tuşlarını kullan.",
+    "loading": "Dünya yükleniyor",
+    "error": "Dünya açılamadı. Bağlantını kontrol edip yeniden dene. Sorun sürerse tarayıcın 3D görüntüleri desteklemiyor olabilir.",
+    "retry": "Yeniden dene"
+  },
+  "credits": {
+    "cities": "Şehir verisi:"
   }
 }
